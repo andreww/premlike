@@ -438,10 +438,10 @@ def test_mult3():
 
 def test_scalar_mult():
     # Without negative coefficents, mult by 10
-    poly1 = pp.PeicewisePolynomial(np.array([[4.0, 3.0, 2.0],
+    poly1 = pp.PiecewisePolynomial(np.array([[4.0, 3.0, 2.0],
                                              [4.0, 3.0, 2.0]]),
                                    np.array([0.0, 2.0, 4.0]))
-    expect_poly_mult = pp.PeicewisePolynomial(
+    expect_poly_mult = pp.PiecewisePolynomial(
         np.array([[40.0, 30.0, 20.0],
                   [40.0, 30.0, 20.0]]),
         np.array([0.0, 2.0, 4.0]))
@@ -453,12 +453,12 @@ def test_scalar_mult():
     assert calc_poly_mult.negative_coeffs is None
 
     # With negative coefficents, mult by 10
-    poly1 = pp.PeicewisePolynomial(np.array([[4.0, 3.0, 2.0],
+    poly1 = pp.PiecewisePolynomial(np.array([[4.0, 3.0, 2.0],
                                              [4.0, 3.0, 2.0]]),
                                    np.array([0.0, 2.0, 4.0]),
                                    np.array([[4.0, 3.0, 2.0],
                                              [4.0, 3.0, 2.0]]))
-    expect_poly_mult = pp.PeicewisePolynomial(
+    expect_poly_mult = pp.PiecewisePolynomial(
         np.array([[40.0, 30.0, 20.0],
                   [40.0, 30.0, 20.0]]),
         np.array([0.0, 2.0, 4.0]),
@@ -473,10 +473,10 @@ def test_scalar_mult():
 
 def test_scalar_mult_overload():
     # Without negative coefficents, mult by 10
-    poly1 = pp.PeicewisePolynomial(np.array([[4.0, 3.0, 2.0],
+    poly1 = pp.PiecewisePolynomial(np.array([[4.0, 3.0, 2.0],
                                              [4.0, 3.0, 2.0]]),
                                    np.array([0.0, 2.0, 4.0]))
-    expect_poly_mult = pp.PeicewisePolynomial(
+    expect_poly_mult = pp.PiecewisePolynomial(
         np.array([[40.0, 30.0, 20.0],
                   [40.0, 30.0, 20.0]]),
         np.array([0.0, 2.0, 4.0]))
@@ -496,12 +496,12 @@ def test_scalar_mult_overload():
 
 
     # With negative coefficents, mult by 10
-    poly1 = pp.PeicewisePolynomial(np.array([[4.0, 3.0, 2.0],
+    poly1 = pp.PiecewisePolynomial(np.array([[4.0, 3.0, 2.0],
                                              [4.0, 3.0, 2.0]]),
                                    np.array([0.0, 2.0, 4.0]),
                                    np.array([[4.0, 3.0, 2.0],
                                              [4.0, 3.0, 2.0]]))
-    expect_poly_mult = pp.PeicewisePolynomial(
+    expect_poly_mult = pp.PiecewisePolynomial(
         np.array([[40.0, 30.0, 20.0],
                   [40.0, 30.0, 20.0]]),
         np.array([0.0, 2.0, 4.0]),
