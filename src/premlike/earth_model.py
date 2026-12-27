@@ -168,26 +168,20 @@ def tabulate_model(
     model: OneDModel, min_step: float, outwards: bool = True
 ) -> np.recarray:
     """
-    Return a record array representing the model handling discontiuities
+    Tabulate the model from centre to surface, or in reverse.
 
-    This method creates a numpy record array with the model evaulated
-    at all depths with a minimum spacing of min_step km. All breakpoints
-    are also included in the output. If the densioty is discontinuoius,
-    the depth is represented twice, first with the value above the
-    discontiuity, then with the value below it. This representation can
-    be used to construct travel time curves (for examople).
+    Both endpoints are included exactly once. With outwards=True (the
+    default), radius increases from the centre to the surface, as for a
+    MINEOS deck. With outwards=False, depth increases from the surface
+    to the centre, as for a TauPy velocity model.
 
-    The record array contains fields:
+    Sampling restarts at each breakpoint. The last interval in a layer
+    can be shorter than min_step (km). At a density discontinuity the
+    table contains two rows, in traversal order: the side being left
+    followed by the side being entered.
 
-        depth (in km)
-        radius (in km)
-        density (in kg/m^3)
-        qkappa (dimensionless quality factor)
-        qshear (dimensionless quality factor)
-
-    If outwards=True, element 0 is at the centre of the planet and element -1
-    is at the surface. If outwards=False, element 0 is at the surface and
-    element -1 is at the centre of the planet.
+    The record array contains depth and radius (km), density (kg/m^3),
+    vp and vs (km/s), and qkappa and qshear (dimensionless).
     """
     # Keep the data as we get it
     radii = np.array([])
@@ -202,11 +196,17 @@ def tabulate_model(
     for i in range(nbps):
         j = i if outwards else nbps - i
         k = j + 1 if outwards else j - 1
-        rs = np.arange(
-            model.density_poly.breakpoints[j],
-            model.density_poly.breakpoints[k],
-            min_step if outwards else -min_step,
-        )
+        start = model.density_poly.breakpoints[j]
+        stop = model.density_poly.breakpoints[k]
+        # Step from zero to avoid accumulating roundoff at large radii.
+        # A fractional step can still reach the stop within roundoff. Leave
+        # that point to the boundary logic below, keeping the layer start.
+        width = abs(stop - start)
+        offsets = np.arange(0.0, width, min_step)
+        tol = 2 * np.spacing(max(abs(start), abs(stop)))
+        if offsets.size > 1 and width - offsets[-1] <= tol:
+            offsets = offsets[:-1]
+        rs = start + offsets if outwards else start - offsets
         ds = model.r_earth - rs
         dens = model.density(rs, break_down=not outwards)
         vp = model.vp(rs, break_down=not outwards)
@@ -221,15 +221,10 @@ def tabulate_model(
         qks = np.append(qks, qk)
         qms = np.append(qms, qm)
 
-        # Look at the breakpoint. If it is discontinous in
-        # value put add it here (i.e. so we have above followed
-        # by below for the next step). Othersie we can skip it
-        # (and it gets adder in the next iteration). But we need
-        # to hadle k = 0 carefully (always stick in the origin)
-        cond = (k == nbps + 1) if outwards else (k == 0)
-        if cond:
-            # Add the value boundary
-            rs = model.density_poly.breakpoints[k]
+        # The next layer supplies its own starting point. Only the final
+        # layer needs an explicit endpoint, in either direction.
+        if i == nbps - 1:
+            rs = stop
             ds = model.r_earth - rs
             dens = model.density(rs)
             vp = model.vp(rs)
@@ -243,11 +238,9 @@ def tabulate_model(
             vss = np.append(vss, vs)
             qks = np.append(qks, qk)
             qms = np.append(qms, qm)
-        elif model.density(model.density_poly.breakpoints[k]) != model.density(
-            model.density_poly.breakpoints[k], break_down=True
-        ):
-            # Add the value above the inner boundary of this layer
-            rs = model.density_poly.breakpoints[k]
+        elif model.density(stop) != model.density(stop, break_down=True):
+            # Record the value on the side we are leaving.
+            rs = stop
             ds = model.r_earth - rs
             dens = model.density(rs, break_down=outwards)
             vp = model.vp(rs, break_down=outwards)
